@@ -2,7 +2,6 @@
 
 
 # SpeedFlux <img src='https://user-images.githubusercontent.com/3665468/119735610-974a0500-be4a-11eb-9149-dd12ceee03df.png' width='75'>
----
 
 SpeedFlux will monitor your internet speeds at a regular interval and export all of the data to InfluxDB. 
 
@@ -18,17 +17,11 @@ Other uses may tagging different interfaces and running an instance for each. [Y
 ![OriginalDash](https://user-images.githubusercontent.com/3665468/116284820-8038ca00-a75b-11eb-9b30-4a9d26434f8d.png)
 
 ## Docker
-I have enabled GitHub containers for the app. You can use GitHub or DockerHub. 
-#### GitHub Containers
-```shell
-docker pull ghcr.io/breadlysm/speedflux:latest
-```
-#### Docker Hub
-```shell
-docker pull breadlysm/speedtest-to-influxdb
-```
+Docker images are built and published on Github. The container supports both AMD-64 and ARM64 platforms.
 
-Also see [Using docker run](https://github.com/breadlysm/speedtest-to-influxdb#docker-run) you can replace the container with `breadlysm/speedtest-to-influxdb` with `ghcr.io/breadlysm/speedflux` and that command will work the same. 
+```shell
+docker pull ghcr.io/kyleinprogress/speedflux:latest
+```
 
 ## Configuring the script
 
@@ -101,16 +94,10 @@ If you already have Docker and Docker Compose installed, you can use the include
     -e 'SPEEDTEST_FAIL_INTERVAL'='5'  \
     -e 'SPEEDTEST_SERVER_ID'='12746' \
     -e 'LOG_TYPE'='info' \
-    breadlysm/speedtest-to-influxdb
+    ghcr.io/kyleinprogress/speedflux:latest
     ```
-- You can also use `ghcr.io/breadlysm/speedflux` as GitHub containers is enabled. 
-<br>
-<br>
-
-<sup><sub>**Pull Requests**</sub></sup>
-
-<sub><sup>I will accept pull requests as long as core functionality and settings remain the same. Changes should be in addition to corefunctionality. I don't want a situation where a script auto-updates and ruins months/years of data or causes other headaches. Feel free to add yourself as contributing but I ask that links to containers do not change.</sub></sup>
 
 ---
+## Attribution:
 
-This script looks to have been originally written by https://github.com/aidengilmartin/speedtest-to-influxdb/blob/master/main.py and I forked it from https://github.com/breadlysm/speedtest-to-influxdb. They did the hard work, I've continued to modify it though to fit my needs.
+This script looks to have been originally written by https://github.com/aidengilmartin/speedtest-to-influxdb/blob/master/main.py then forked to https://github.com/breadlysm/speedtest-to-influxdb. They did the hard work, I've continued to modify it  to fit my needs.

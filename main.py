@@ -5,11 +5,21 @@ from multiprocessing import Process
 from speedflux import data
 
 
+def run_pingtest():
+    speedflux.initialize()
+    data.pingtest()
+
+
+def run_speedtest():
+    speedflux.initialize()
+    data.speedtest()
+
+
 def main():
     speedflux.initialize()
     speedflux.LOG.info('Speedtest CLI data logger to InfluxDB started...')
-    pPing = Process(target=data.pingtest, args=())
-    pSpeed = Process(target=data.speedtest, args=())
+    pPing = Process(target=run_pingtest, args=())
+    pSpeed = Process(target=run_speedtest, args=())
     speedtest_interval = speedflux.CONFIG.SPEEDTEST_INTERVAL * 60
     ping_interval = speedflux.CONFIG.PING_INTERVAL
     loopcount = 0
@@ -18,13 +28,13 @@ def main():
             if loopcount == 0 or loopcount % ping_interval == 0:
                 if pPing.is_alive():
                     pPing.terminate()
-                pPing = Process(target=data.pingtest, args=())
+                pPing = Process(target=run_pingtest, args=())
                 pPing.start()
 
         if loopcount == 0 or loopcount % speedtest_interval == 0:
             if pSpeed.is_alive():
                 pSpeed.terminate()
-            pSpeed = Process(target=data.speedtest, args=())
+            pSpeed = Process(target=run_speedtest, args=())
             pSpeed.start()
         if ping_interval != 0:
             if loopcount % (ping_interval * speedtest_interval) == 0:
