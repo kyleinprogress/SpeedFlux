@@ -1,6 +1,6 @@
-FROM python:3.8-slim-buster
-LABEL maintainer="Breadlysm" \
-    description="Original by Aiden Gilmartin. Maintained by Breadlysm"
+FROM python:3.14-slim
+LABEL maintainer="kyleinprogress" \
+    description="Original by Aiden Gilmartin. Updated by Breadlysm"
 
 ENV DEBIAN_FRONTEND=noninteractive
 
