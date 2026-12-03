@@ -1,58 +1,57 @@
 import sys
-from urllib3.exceptions import NewConnectionError
 
-from influxdb import InfluxDBClient
+from influxdb_client import InfluxDBClient
+from influxdb_client.client.write_api import SYNCHRONOUS
+from influxdb_client.rest import ApiException
 import speedflux
-from requests.exceptions import ConnectionError
 
 
 class Influx:
     def __init__(self, config):
         self.config = config
         self._client = None
+        self._write_api = None
         self.retries = 0
+        if not self.config.INFLUX_DB_TOKEN or not self.config.INFLUX_DB_ORG:
+            raise ValueError(
+                "INFLUX_DB_TOKEN and INFLUX_DB_ORG must both be set")
         self.init_db()
+
+    @property
+    def url(self):
+        address = self.config.INFLUX_DB_ADDRESS
+        if '://' in address:  # Full URL given, e.g. https://influx.lan:8086
+            return address
+        return f"http://{address}:{self.config.INFLUX_DB_PORT}"
 
     @property
     def client(self):
         if not self._client:
             self._client = InfluxDBClient(
-                self.config.INFLUX_DB_ADDRESS,
-                self.config.INFLUX_DB_PORT,
-                self.config.INFLUX_DB_USER,
-                self.config.INFLUX_DB_PASSWORD,
-                None)
+                url=self.url,
+                token=self.config.INFLUX_DB_TOKEN,
+                org=self.config.INFLUX_DB_ORG)
+            self._write_api = self._client.write_api(
+                write_options=SYNCHRONOUS)
             speedflux.LOG.debug("Client extablished")
         return self._client
 
     def init_db(self):
-
-        try:
-            speedflux.LOG.debug("Intitializing Influx Database")
-            databases = self.client.get_list_database()
-            if len(list(filter(
-                    lambda x: x['name'] ==
-                        self.config.INFLUX_DB_DATABASE, databases))) == 0:
-                self.client.create_database(
-                    self.config.INFLUX_DB_DATABASE)  # Create if
-            else:
-                # Switch to if does exist.
-                self.client.switch_database(self.config.INFLUX_DB_DATABASE)
-            self.initilized = True
-        except (ConnectionError, NewConnectionError) as bad_host:
+        # The bucket is not created here: a bucket-scoped token can't create
+        # buckets, so this only checks that the server is reachable.
+        speedflux.LOG.debug("Checking connection to InfluxDB")
+        while not self.client.ping():
             if self.retries == 3:
                 speedflux.LOG.error(
                     "Database Init failed for 3rd time. Exiting")
                 sys.exit()
             self.retries += 1
             speedflux.LOG.error(
-                "Connection to influx host was refused. This likely "
-                "means that the DB is down or INFLUX_DB_ADDRESS is "
-                f"incorrect. It's currently '{self.config.INFLUX_DB_ADDRESS}'")
-            speedflux.LOG.error("Full Error follows\n")
-            speedflux.LOG.error(bad_host)
+                "Could not reach InfluxDB. This likely means that the DB "
+                "is down or INFLUX_DB_ADDRESS is incorrect. It's currently "
+                f"'{self.url}'")
             speedflux.LOG.error(f"Retry {self.retries}: Initiliazing DB.")
-            self.init_db()
+        self.initilized = True
 
     def format_data(self, data):
         influx_data = [
@@ -124,14 +123,21 @@ class Influx:
 
     def write(self, data, data_type='Speedtest'):
         try:
-            if self.client.write_points(data):
-                speedflux.LOG.info(F"{data_type} data written successfully")
-                speedflux.LOG.debug(F"Wrote `{data}` to Influx")
-                self.retries = 0
-            else:
-                raise Exception(F"{data_type} write points did not complete")
-        except (ConnectionError, NewConnectionError, Exception) as \
-                bad_connection:
+            self.client  # Make sure the write API exists
+            self._write_api.write(
+                bucket=self.config.INFLUX_DB_BUCKET, record=data)
+            speedflux.LOG.info(F"{data_type} data written successfully")
+            speedflux.LOG.debug(F"Wrote `{data}` to Influx")
+            self.retries = 0
+        except ApiException as rejected:
+            # The server answered and refused the write. Retrying won't help.
+            speedflux.LOG.error(
+                f"InfluxDB rejected the {data_type} write "
+                f"(HTTP {rejected.status}). Check INFLUX_DB_TOKEN, "
+                "INFLUX_DB_ORG and INFLUX_DB_BUCKET "
+                f"('{self.config.INFLUX_DB_BUCKET}').")
+            speedflux.LOG.error(rejected)
+        except Exception as bad_connection:
             if self.retries == 3:
                 speedflux.LOG.error(
                     'Max retries exceeded for write. Check that database'
@@ -145,9 +151,6 @@ class Influx:
             speedflux.LOG.error("Reinitiating database and retrying.")
             self.init_db()
             self.write(data, data_type)
-
-        except Exception as err:
-            speedflux.LOG.error(F"{err}")
 
     def tag_selection(self, data):
         tags = self.config.INFLUX_DB_TAGS

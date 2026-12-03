@@ -25,15 +25,17 @@ docker pull ghcr.io/kyleinprogress/speedflux:latest
 
 ## Configuring the script
 
+SpeedFlux writes to InfluxDB v2. Create the bucket and an API token with write access to it before starting the container; SpeedFlux does not create the bucket.
+
 The InfluxDB connection settings are controlled by environment variables.
 
 The variables available are:
 - NAMESPACE = default - None
-- INFLUX_DB_ADDRESS = default - influxdb
-- INFLUX_DB_PORT = default - 8086
-- INFLUX_DB_USER = default - {blank}
-- INFLUX_DB_PASSWORD = default - {blank}
-- INFLUX_DB_DATABASE = default - speedtests
+- INFLUX_DB_ADDRESS = default - influxdb * hostname, or a full URL such as https://influx.example.com:8086 *
+- INFLUX_DB_PORT = default - 8086 * ignored when INFLUX_DB_ADDRESS is a full URL *
+- INFLUX_DB_TOKEN = required * API token with write access to the bucket *
+- INFLUX_DB_ORG = required * organization name *
+- INFLUX_DB_BUCKET = default - speedtests
 - INFLUX_DB_TAGS = default - None * See below for options, '*' widcard for all *
 - SPEEDTEST_INTERVAL = default - 5 (minutes)
 - SPEEDTEST_SERVER_ID = default - {blank} * id from https://c.speedtest.net/speedtest-servers-static.php *
@@ -87,9 +89,9 @@ If you already have Docker and Docker Compose installed, you can use the include
     -e 'NAMESPACE'='None' \
     -e 'INFLUX_DB_ADDRESS'='influxdb' \
     -e 'INFLUX_DB_PORT'='8086' \
-    -e 'INFLUX_DB_USER'='_influx_user_' \
-    -e 'INFLUX_DB_PASSWORD'='_influx_pass_' \
-    -e 'INFLUX_DB_DATABASE'='speedtests' \
+    -e 'INFLUX_DB_TOKEN'='_influx_token_' \
+    -e 'INFLUX_DB_ORG'='_influx_org_' \
+    -e 'INFLUX_DB_BUCKET'='speedtests' \
     -e 'SPEEDTEST_INTERVAL'='5' \
     -e 'SPEEDTEST_FAIL_INTERVAL'='5'  \
     -e 'SPEEDTEST_SERVER_ID'='12746' \

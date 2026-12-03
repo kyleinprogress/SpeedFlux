@@ -8,9 +8,9 @@ _CONFIG_DEFAULTS = {
     'NAMESPACE': (str, 'Database', None),
     'INFLUX_DB_ADDRESS': (str, 'Database', 'influxdb'),
     'INFLUX_DB_PORT': (int, 'Database', 8086),
-    'INFLUX_DB_USER': (str, 'Database', None),
-    'INFLUX_DB_PASSWORD': (str, 'Database', None),
-    'INFLUX_DB_DATABASE': (str, 'Database', 'speedtests'),
+    'INFLUX_DB_TOKEN': (str, 'Database', None),
+    'INFLUX_DB_ORG': (str, 'Database', None),
+    'INFLUX_DB_BUCKET': (str, 'Database', 'speedtests'),
     'INFLUX_DB_TAGS': (str, 'Database', None),
     'SPEEDTEST_INTERVAL': (int, 'SpeedTest', 180),
     'SPEEDTEST_SERVER_ID': (str, 'SpeedTest', None),
@@ -26,8 +26,10 @@ class Config:
         """ Cast any value in the config to the right type or use the default
         """
         key, definition_type, section, default = self._define(key)
-        my_val = definition_type(os.getenv(key, default))
-        return my_val
+        my_val = os.getenv(key, default)
+        if my_val is None:  # Unset with no default stays None, not 'None'
+            return None
+        return definition_type(my_val)
 
     def _define(self, name):
         key = name.upper()

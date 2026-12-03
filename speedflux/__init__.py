@@ -23,4 +23,4 @@ def initialize():
     try:
         INFLUXDB = influx.Influx(CONFIG)
     except Exception as err:
-        raise SystemExit("Couldn't initiate InfluxDB <2", err)
+        raise SystemExit("Couldn't initiate InfluxDB", err)
